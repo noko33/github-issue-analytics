@@ -2,7 +2,7 @@
 
 ## 1. Data Scope and Sample Size
 
-- Configured created-at window: 2025-01-01T00:00:00+00:00 to 2025-12-31T23:59:59+00:00
+- Configured created-at window: 2024-01-01T00:00:00+00:00 to 2025-12-31T23:59:59+00:00
 - Actual created-at range: 2025-01-02T05:33:11+00:00 to 2025-12-31T16:13:21+00:00
 - Lifecycle observation latest close: 2026-03-31T07:54:56+00:00
 - Repositories: mybatis/mybatis-3,spring-projects/spring-boot

@@ -2,7 +2,7 @@
 
 GitHub Issue lifecycle and maintenance-load anomaly analysis for selected Java open-source repositories.
 
-This project analyzes Issues created in 2025 for:
+By default, this project analyzes Issues created in 2025 for:
 
 - `spring-projects/spring-boot`
 - `mybatis/mybatis-3`
@@ -13,7 +13,7 @@ The latest validated local run used existing raw JSON files and `python -u run_p
 
 Values below are generated from `results/tables/data_scope_summary.csv` and `results/tables/project_summary.md`.
 
-- Configured Issue creation window: `2025-01-01T00:00:00+00:00` to `2025-12-31T23:59:59+00:00`
+- Configured Issue creation window in the latest local run: `2024-01-01T00:00:00+00:00` to `2025-12-31T23:59:59+00:00`
 - Actual created-at range: `2025-01-02T05:33:11+00:00` to `2025-12-31T16:13:21+00:00`
 - Lifecycle observation latest close time: `2026-03-31T07:54:56+00:00`
 - Repositories analyzed: 2
@@ -41,6 +41,8 @@ python -m pip install -r requirements.txt
 python -u run_pipeline.py --skip-fetch
 streamlit run dashboard/app.py
 ```
+
+`START_DATE`, `END_DATE`, and `REPOSITORIES` are read from `.env` when present; otherwise `.env.example` defaults are used (`2025-01-01` to `2025-12-31`, Spring Boot and MyBatis).
 
 To fetch fresh Issue metadata in the future, add a `GITHUB_TOKEN` to `.env` and run `python -u run_pipeline.py`. V1.1 defaults to `FETCH_COMMENTS=false`; slow per-Issue comment fetching is disabled.
 

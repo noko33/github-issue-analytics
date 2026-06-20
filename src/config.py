@@ -62,9 +62,9 @@ def load_settings(require_token: bool = False) -> Settings:
         )
 
     settings = Settings(
-        repositories=DEFAULT_REPOSITORIES.copy(),
-        start_date=parse_datetime(DEFAULT_START_DATE),
-        end_date=parse_datetime(DEFAULT_END_DATE),
+        repositories=parse_repositories(os.getenv("REPOSITORIES")),
+        start_date=parse_datetime(os.getenv("START_DATE", DEFAULT_START_DATE)),
+        end_date=parse_datetime(os.getenv("END_DATE", DEFAULT_END_DATE)),
         github_token=token,
         fetch_comments=os.getenv("FETCH_COMMENTS", "false").strip().lower() == "true",
         database_path=Path(os.getenv("DATABASE_PATH", "data/processed/github_issues.sqlite")),

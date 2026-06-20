@@ -11,9 +11,10 @@ from src.config import Settings, parse_datetime
 def test_build_weekly_metrics_counts_created_and_closed(tmp_path: Path):
     settings = Settings(
         repositories=["owner/repo"],
-        start_date=parse_datetime("2024-01-01T00:00:00Z"),
-        end_date=parse_datetime("2024-02-01T00:00:00Z"),
+        start_date=parse_datetime("2025-01-01T00:00:00Z"),
+        end_date=parse_datetime("2025-02-01T00:00:00Z"),
         github_token=None,
+        fetch_comments=False,
         database_path=tmp_path / "test.sqlite",
         results_tables_dir=tmp_path,
     )
@@ -23,20 +24,25 @@ def test_build_weekly_metrics_counts_created_and_closed(tmp_path: Path):
                 "repo_full_name": "owner/repo",
                 "issue_number": 1,
                 "label_group": "Bug",
-                "created_at": pd.Timestamp("2024-01-01T00:00:00Z"),
-                "closed_at": pd.Timestamp("2024-01-08T00:00:00Z"),
-                "created_week": pd.Timestamp("2024-01-01T00:00:00Z"),
-                "closed_week": pd.Timestamp("2024-01-08T00:00:00Z"),
+                "comments_bucket": "1-5",
+                "created_at": pd.Timestamp("2025-01-06T00:00:00Z"),
+                "closed_at": pd.Timestamp("2025-01-13T00:00:00Z"),
+                "created_week": pd.Timestamp("2025-01-06T00:00:00Z"),
+                "closed_week": pd.Timestamp("2025-01-13T00:00:00Z"),
                 "close_hours": 168.0,
-                "first_maintainer_response_hours": 12.0,
-                "has_response_within_48h": True,
                 "long_backlog": False,
             }
         ]
     )
     weekly = build_weekly_metrics({"issues": issues}, settings)
-    first_week = weekly[weekly["week_start"] == pd.Timestamp("2024-01-01T00:00:00Z")].iloc[0]
-    second_week = weekly[weekly["week_start"] == pd.Timestamp("2024-01-08T00:00:00Z")].iloc[0]
+    first_week = weekly[
+        (weekly["week_start"] == pd.Timestamp("2025-01-06T00:00:00Z"))
+        & (weekly["comments_bucket"] == "1-5")
+    ].iloc[0]
+    second_week = weekly[
+        (weekly["week_start"] == pd.Timestamp("2025-01-13T00:00:00Z"))
+        & (weekly["comments_bucket"] == "1-5")
+    ].iloc[0]
 
     assert first_week["created_count"] == 1
     assert second_week["closed_count"] == 1

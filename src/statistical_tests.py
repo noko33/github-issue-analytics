@@ -48,37 +48,6 @@ def run_statistical_tests(frames: dict[str, pd.DataFrame], settings: Settings) -
             }
         )
 
-    has_response = issues[issues["has_maintainer_response"]]["close_hours"]
-    no_response = issues[~issues["has_maintainer_response"]]["close_hours"]
-    if len(has_response) >= 2 and len(no_response) >= 2:
-        statistic, p_value = stats.mannwhitneyu(has_response, no_response, alternative="two-sided")
-        rows.append(
-            {
-                "test_name": "close_hours_by_maintainer_response",
-                "method": "Mann-Whitney U",
-                "statistic": statistic,
-                "p_value": p_value,
-                "sample_size": int(len(has_response) + len(no_response)),
-                "effect_direction": (
-                    f"median with response={has_response.median():.2f}h; "
-                    f"median without response={no_response.median():.2f}h"
-                ),
-                "status": "ok",
-            }
-        )
-    else:
-        rows.append(
-            {
-                "test_name": "close_hours_by_maintainer_response",
-                "method": "Mann-Whitney U",
-                "statistic": np.nan,
-                "p_value": np.nan,
-                "sample_size": int(len(issues)),
-                "effect_direction": "insufficient samples in response/no-response groups",
-                "status": "insufficient_data",
-            }
-        )
-
     result = pd.DataFrame(rows)
     result.to_csv(settings.results_tables_dir / "statistical_tests.csv", index=False)
     return result

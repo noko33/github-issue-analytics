@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import requests
@@ -28,7 +27,6 @@ class FetchSummary:
     issues_saved: int = 0
     pull_requests_filtered: int = 0
     requests_failed: int = 0
-    comments_saved: int = 0
 
 
 class GitHubClient:
@@ -61,23 +59,16 @@ class GitHubClient:
             )
         return response
 
-    def get_paginated(self, url: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        records: list[dict[str, Any]] = []
-        next_url: str | None = url
-        next_params = params.copy() if params else {}
-        while next_url:
-            response = self.get_json(next_url, next_params)
-            payload = response.json()
-            if not isinstance(payload, list):
-                raise GitHubApiError(f"Expected a list response from {next_url}")
-            records.extend(payload)
-            next_url = response.links.get("next", {}).get("url")
-            next_params = {}
-        return records
 
-
-def fetch_repository(client: GitHubClient, repo_full_name: str, settings: Settings) -> FetchSummary:
+def fetch_repository(
+    client: GitHubClient,
+    repo_full_name: str,
+    settings: Settings,
+    repo_index: int,
+    repo_total: int,
+) -> FetchSummary:
     owner, repo = repo_full_name.split("/", 1)
+    print(f"[{repo_index}/{repo_total}] Fetching {repo_full_name}", flush=True)
     summary = FetchSummary(
         repo_full_name=repo_full_name,
         fetched_at=utc_now_iso(),
@@ -86,7 +77,6 @@ def fetch_repository(client: GitHubClient, repo_full_name: str, settings: Settin
     )
     repo_meta = client.get_json(f"{API_BASE}/repos/{owner}/{repo}").json()
     issues: list[dict[str, Any]] = []
-    comments_by_issue: dict[str, list[dict[str, Any]]] = {}
 
     page = 1
     while True:
@@ -95,8 +85,7 @@ def fetch_repository(client: GitHubClient, repo_full_name: str, settings: Settin
             {
                 "state": "all",
                 "sort": "created",
-                "direction": "asc",
-                "since": settings.start_date.isoformat().replace("+00:00", "Z"),
+                "direction": "desc",
                 "per_page": 100,
                 "page": page,
             },
@@ -104,36 +93,32 @@ def fetch_repository(client: GitHubClient, repo_full_name: str, settings: Settin
         page_payload = response.json()
         if not page_payload:
             break
-        stop_due_to_end = False
+        stop_due_to_start = False
+        page_kept = 0
+        page_prs = 0
         for issue in page_payload:
             created_at = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00"))
             if created_at > settings.end_date:
-                stop_due_to_end = True
                 continue
             if created_at < settings.start_date:
+                stop_due_to_start = True
                 continue
             if "pull_request" in issue:
                 summary.pull_requests_filtered += 1
+                page_prs += 1
                 continue
             issues.append(issue)
-            issue_number = str(issue["number"])
-            comments = client.get_paginated(issue["comments_url"], {"per_page": 100})
-            metadata = [
-                {
-                    "id": comment.get("id"),
-                    "created_at": comment.get("created_at"),
-                    "author_association": comment.get("author_association"),
-                    "user_login": (comment.get("user") or {}).get("login"),
-                }
-                for comment in comments
-            ]
-            comments_by_issue[issue_number] = metadata
-            summary.comments_saved += len(metadata)
-        if stop_due_to_end or "next" not in response.links:
+            page_kept += 1
+        print(
+            f"Page {page}: kept {page_kept} issues, filtered {page_prs} pull requests",
+            flush=True,
+        )
+        if stop_due_to_start or "next" not in response.links:
             break
         page += 1
 
     summary.issues_saved = len(issues)
+    print(f"Finished repo: {summary.issues_saved} issues saved", flush=True)
     output = {
         "repository": {
             "full_name": repo_meta.get("full_name", repo_full_name),
@@ -143,7 +128,6 @@ def fetch_repository(client: GitHubClient, repo_full_name: str, settings: Settin
             "fetched_at": summary.fetched_at,
         },
         "issues": issues,
-        "comments_by_issue": comments_by_issue,
         "fetch_summary": asdict(summary),
     }
     output_path = settings.raw_dir / f"{safe_repo_filename(repo_full_name)}.json"
@@ -158,8 +142,16 @@ def fetch_all(settings: Settings) -> list[FetchSummary]:
             "GITHUB_TOKEN is required for API fetches. Add it to .env or run with --skip-fetch "
             "after placing raw JSON files in data/raw."
         )
+    if settings.fetch_comments:
+        raise RuntimeError(
+            "FETCH_COMMENTS=true is reserved for a future slow metadata refresh path. "
+            "V1.1 validation must use --skip-fetch or FETCH_COMMENTS=false."
+        )
     client = GitHubClient(settings.github_token)
-    summaries = [fetch_repository(client, repo, settings) for repo in settings.repositories]
+    summaries = [
+        fetch_repository(client, repo, settings, index, len(settings.repositories))
+        for index, repo in enumerate(settings.repositories, start=1)
+    ]
     summary_path = settings.results_tables_dir / "fetch_log.csv"
     import pandas as pd
 

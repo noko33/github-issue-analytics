@@ -11,10 +11,10 @@ from dotenv import load_dotenv
 DEFAULT_REPOSITORIES = [
     "spring-projects/spring-boot",
     "mybatis/mybatis-3",
-    "apache/dubbo",
 ]
+DEFAULT_START_DATE = "2025-01-01T00:00:00Z"
+DEFAULT_END_DATE = "2025-12-31T23:59:59Z"
 
-MAINTAINER_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 LABEL_PRIORITY = ["Bug", "Feature", "Documentation", "Question", "Other"]
 
 
@@ -24,6 +24,7 @@ class Settings:
     start_date: datetime
     end_date: datetime
     github_token: str | None
+    fetch_comments: bool
     database_path: Path
     raw_dir: Path = Path("data/raw")
     processed_dir: Path = Path("data/processed")
@@ -61,10 +62,11 @@ def load_settings(require_token: bool = False) -> Settings:
         )
 
     settings = Settings(
-        repositories=parse_repositories(os.getenv("REPOSITORIES")),
-        start_date=parse_datetime(os.getenv("START_DATE", "2024-01-01T00:00:00Z")),
-        end_date=parse_datetime(os.getenv("END_DATE", "2025-12-31T23:59:59Z")),
+        repositories=DEFAULT_REPOSITORIES.copy(),
+        start_date=parse_datetime(DEFAULT_START_DATE),
+        end_date=parse_datetime(DEFAULT_END_DATE),
         github_token=token,
+        fetch_comments=os.getenv("FETCH_COMMENTS", "false").strip().lower() == "true",
         database_path=Path(os.getenv("DATABASE_PATH", "data/processed/github_issues.sqlite")),
     )
     ensure_directories(settings)
@@ -113,3 +115,15 @@ def label_to_group(label_name: str | None) -> str:
     if any(keyword in label for keyword in ["question", "support", "help wanted"]):
         return "Question"
     return "Other"
+
+
+def comments_bucket(comments_count: int | float | None) -> str:
+    try:
+        count = int(comments_count or 0)
+    except (TypeError, ValueError):
+        count = 0
+    if count == 0:
+        return "0"
+    if count <= 5:
+        return "1-5"
+    return "6+"

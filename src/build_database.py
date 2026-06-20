@@ -23,9 +23,3 @@ def build_database(frames: dict[str, pd.DataFrame], settings: Settings) -> None:
                 "ON issue_labels(repo_full_name, issue_number)"
             )
         )
-        connection.execute(
-            text(
-                "CREATE INDEX IF NOT EXISTS idx_comments_key "
-                "ON issue_comments(repo_full_name, issue_number)"
-            )
-        )

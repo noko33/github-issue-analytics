@@ -38,8 +38,15 @@ Core commands:
 
 ```powershell
 python -m pip install -r requirements.txt
+python -m pytest -q
 python -u run_pipeline.py --skip-fetch
 streamlit run dashboard/app.py
+```
+
+If `.pytest_cache` is not writable in the local environment, tests do not depend on the cache. Use:
+
+```powershell
+python -m pytest -q -p no
 ```
 
 `START_DATE`, `END_DATE`, and `REPOSITORIES` are read from `.env` when present; otherwise `.env.example` defaults are used (`2025-01-01` to `2025-12-31`, Spring Boot and MyBatis).

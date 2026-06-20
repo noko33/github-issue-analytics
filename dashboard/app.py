@@ -142,11 +142,11 @@ with overview:
             line_dash="metric",
             title="Weekly P50/P90 close duration — weeks with >=10 closures",
         )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 with anomaly_tab:
     filtered_anomalies = anomalies[anomalies["repo_full_name"].isin(selected_repos)].copy()
-    st.dataframe(filtered_anomalies.sort_values("week_start", ascending=False), use_container_width=True)
+    st.dataframe(filtered_anomalies.sort_values("week_start", ascending=False), width="stretch")
     anomalous = filtered_anomalies[filtered_anomalies["is_anomaly"] == True]
     if anomalous.empty:
         st.info("No anomaly rows under the current filters.")
@@ -161,7 +161,7 @@ with anomaly_tab:
                 hover_data=["robust_z", "sample_size", "status"],
                 title="Repository-level anomaly weeks",
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
 with drill_tab:
@@ -203,9 +203,9 @@ with drill_tab:
             & (bucket_contrib["week"] == selected_row["week"])
         ].sort_values("created_delta", ascending=False)
         st.subheader("Label contribution")
-        st.dataframe(label_rows, use_container_width=True)
+        st.dataframe(label_rows, width="stretch")
         st.subheader("Comments bucket contribution")
-        st.dataframe(bucket_rows, use_container_width=True)
+        st.dataframe(bucket_rows, width="stretch")
 
 with lifecycle_tab:
     closed = filtered_issues.dropna(subset=["close_hours"]).copy()
@@ -226,10 +226,10 @@ with lifecycle_tab:
         fig.update_xaxes(type="log", title="close_hours (log scale)")
         for value, label in [(p50, "P50"), (p90, "P90"), (p95, "P95")]:
             fig.add_vline(x=value, line_dash="dash", annotation_text=label)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.dataframe(
             top_slow[top_slow["repo_full_name"].isin(selected_repos)].head(20),
-            use_container_width=True,
+            width="stretch",
         )
 
 with quality_tab:
@@ -247,6 +247,6 @@ with quality_tab:
         st.write(("WARN" if missing_label > 0 else "OK") + f" missing label rate = {missing_label:.2%}")
         st.write(f"INFO comment metadata rows available in raw data = {comment_rows}")
     st.subheader("Quality details")
-    st.dataframe(quality, use_container_width=True)
+    st.dataframe(quality, width="stretch")
     st.subheader("Statistical tests")
-    st.dataframe(tests, use_container_width=True)
+    st.dataframe(tests, width="stretch")
